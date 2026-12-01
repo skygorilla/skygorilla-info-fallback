@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "repository": "skygorilla/skygorilla-info-fallback",
+  "profile": "static-publication",
+  "sources": [
+    {
+      "role": "intent",
+      "path": "AGENTS.md"
+    },
+    {
+      "role": "contracts",
+      "path": "specifications/manifest.json"
+    },
+    {
+      "role": "intent",
+      "path": "README.md"
+    },
+    {
+      "role": "contracts",
+      "path": "status-content.json"
+    },
+    {
+      "role": "workflow",
+      "path": ".github/workflows/specification-verification.yml"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "route-context",
+      "requirement": "Every supported context and locale resolves correctly; malformed or unknown routes must not claim maintenance or incidents.",
+      "evidence": [
+        "test/context-routing.test.mjs",
+        "status-content.json",
+        "_redirects"
+      ]
+    },
+    {
+      "id": "static-boundary",
+      "requirement": "Only explicitly allowlisted operational website files may enter the public artifact; do not publish engineering material.",
+      "evidence": [
+        "scripts/build-public.mjs",
+        "test/public-boundary.test.mjs"
+      ]
+    },
+    {
+      "id": "crawler-exclusion",
+      "requirement": "Preserve current crawler restrictions and HTTP headers.",
+      "evidence": [
+        "robots.txt",
+        "_headers",
+        "test/public-boundary.test.mjs"
+      ]
+    }
+  ],
+  "release": [
+    {
+      "dimension": "functional",
+      "disposition": "required",
+      "evidence": [
+        "test/context-routing.test.mjs"
+      ],
+      "reason": "Existing executable source qualification; not a new acceptance claim."
+    },
+    {
+      "dimension": "integration",
+      "disposition": "outstanding",
+      "evidence": [],
+      "reason": "Complete exact-candidate and applicable live evidence before closing this dimension."
+    },
+    {
+      "dimension": "failure",
+      "disposition": "outstanding",
+      "evidence": [
+        "test/context-routing.test.mjs"
+      ],
+      "reason": "Complete exact-candidate and applicable live evidence before closing this dimension."
+    },
+    {
+      "dimension": "recovery",
+      "disposition": "outstanding",
+      "evidence": [],
+      "reason": "Complete exact-candidate and applicable live evidence before closing this dimension."
+    },
+    {
+      "dimension": "migration",
+      "disposition": "outstanding",
+      "evidence": [],
+      "reason": "Complete exact-candidate and applicable live evidence before closing this dimension."
+    },
+    {
+      "dimension": "production",
+      "disposition": "outstanding",
+      "evidence": [
+        "README.md"
+      ],
+      "reason": "Complete exact-candidate and applicable live evidence before closing this dimension."
+    },
+    {
+      "dimension": "security",
+      "disposition": "required",
+      "evidence": [
+        "test/public-boundary.test.mjs"
+      ],
+      "reason": "Complete exact-candidate and applicable live evidence before closing this dimension."
+    },
+    {
+      "dimension": "economics",
+      "disposition": "outstanding",
+      "evidence": [],
+      "reason": "Complete exact-candidate and applicable live evidence before closing this dimension."
+    }
+  ]
+}

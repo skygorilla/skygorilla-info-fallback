@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "manifest": "specifications/manifest.json",
+  "agentEntry": "AGENTS.md",
+  "formats": {
+    "intent": [
+      ".md"
+    ],
+    "contracts": [
+      ".json",
+      ".yaml",
+      ".yml"
+    ],
+    "interactive": [
+      ".mdx"
+    ],
+    "workflow": [
+      ".yml",
+      ".yaml"
+    ]
+  },
+  "requiredReleaseDimensions": [
+    "functional",
+    "integration",
+    "failure",
+    "recovery",
+    "migration",
+    "production",
+    "security",
+    "economics"
+  ],
+  "allowedProfiles": [
+    "application",
+    "static-publication",
+    "infrastructure",
+    "policy"
+  ],
+  "requiredManifestFields": [
+    "version",
+    "repository",
+    "profile",
+    "sources",
+    "capabilities",
+    "release"
+  ],
+  "requiredCapabilityFields": [
+    "id",
+    "requirement",
+    "evidence"
+  ],
+  "requiredReleaseFields": [
+    "dimension",
+    "disposition",
+    "evidence",
+    "reason"
+  ]
+}
