@@ -1,8 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,readFileSync,readdirSync,rmSync,symlinkSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import {buildPublic,publicFiles} from '../scripts/build-public.mjs';
-test('allowlisted public artifact excludes unrelated source and private engineering files',t=>{const temp=mkdtempSync(join(tmpdir(),'fallback-public-'));t.after(()=>rmSync(temp,{recursive:true,force:true}));for(const name of publicFiles)writeFileSync(join(temp,name),'fixture '+name);writeFileSync(join(temp,'AGENTS.md'),'private');writeFileSync(join(temp,'.env'),'not public');const out=join(temp,'output');buildPublic(temp,out);assert.deepEqual(readdirSync(out).sort(),[...publicFiles].sort());for(const name of publicFiles)assert.equal(readFileSync(join(out,name),'utf8'),'fixture '+name);assert.throws(()=>buildPublic(temp,out),/new empty/);});
-test('symlinked artifact inputs are rejected',t=>{const temp=mkdtempSync(join(tmpdir(),'fallback-public-'));t.after(()=>rmSync(temp,{recursive:true,force:true}));for(const name of publicFiles.filter(n=>n!=='main.js'))writeFileSync(join(temp,name),'fixture');symlinkSync(join(temp,'index.html'),join(temp,'main.js'));assert.throws(()=>buildPublic(temp,join(temp,'output')),/Invalid public input/);});
+import {join,dirname} from 'node:path';
+import {buildPublic,publicFiles,artifactFiles} from '../scripts/build-public.mjs';
+function fixture(t,exclude=[]){
+ const temp=mkdtempSync(join(tmpdir(),'fallback-public-'));t.after(()=>rmSync(temp,{recursive:true,force:true}));
+ const put=(name,value)=>{const path=join(temp,name);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,value)};
+ for(const name of publicFiles.filter(n=>!exclude.includes(n)))put(name,'fixture '+name);
+ return {temp,put,out:join(temp,'output')};
+}
+test('allowlisted public artifact preserves runtime assets and excludes private engineering files',t=>{
+ const {temp,put,out}=fixture(t);
+ for(const name of ['AGENTS.md','.env','assets/private.txt','vendor/blade-fallback/manifest.json'])put(name,'not public');
+ buildPublic(temp,out);assert.deepEqual(artifactFiles(out),[...publicFiles].sort());
+ for(const name of publicFiles)assert.equal(readFileSync(join(out,name),'utf8'),'fixture '+name);
+ assert.throws(()=>buildPublic(temp,out),/new empty/);
+});
+test('symlinked artifact inputs are rejected',t=>{
+ const {temp,out}=fixture(t,['main.js']);
+ symlinkSync(join(temp,'index.html'),join(temp,'main.js'));assert.throws(()=>buildPublic(temp,out),/Invalid public input/);
+});
+test('symlinked asset directory is rejected',t=>{
+ const {temp,out}=fixture(t);const hidden=join(temp,'hidden');
+ mkdirSync(hidden);rmSync(join(temp,'assets'),{recursive:true});symlinkSync(hidden,join(temp,'assets'),'dir');
+ assert.throws(()=>buildPublic(temp,out),/Invalid public input/);
+});
+test('missing runtime media prevents creation of public artifact',t=>{
+ const {temp,out}=fixture(t,['assets/maintenance.webm']);assert.throws(()=>buildPublic(temp,out),/ENOENT/);
+});
