@@ -14,3 +14,7 @@ Emptiness is a native runtime state of the same application, not a separate buil
 - Tests and fixtures may not require bundled content to prove structure. Assert the declared structure survives at zero content, and that published content then appears inside that same structure.
 
 In skygorilla-info-fallback the static shell, routes and contact surface come from declared structure, so a missing status entry shows an honest unavailable state instead of an empty page or an invented status.
+
+## Estate execution mandate
+
+Read [the public engineering mandate](.agents/estate-execution-mandate.md) before changes. Authorized maintainers must apply the current internal policy from a trusted private workspace; never copy confidential material into this public repository. Existing product and release rules remain binding.
