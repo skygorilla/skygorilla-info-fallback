@@ -1,0 +1,37 @@
+# A checkout must yield the committed bytes: qualification inputs are pinned by blob id and
+# served assets are hashed from the working tree, so core.autocrlf=true on Windows silently
+# changes both the measured digest and the emitted artefact name.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.icns binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.tgz binary
+*.bz2 binary
+*.xz binary
+*.7z binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.mp3 binary
+*.mp4 binary
+*.webm binary
+*.mov binary
+*.jar binary
+*.class binary
+*.wasm binary
+*.so binary
+*.dylib binary
+*.dll binary
+*.node binary
+*.a binary
