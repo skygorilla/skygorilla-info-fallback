@@ -11,7 +11,8 @@ const resolve = runInNewContext(source + '\n;detectContext;', {
 });
 const actual = path => {const r = resolve(path); return [r.locale, r.key];};
 const contexts = {maintenance:'maintenance', deploy:'deploy', outage:'outage',
-  security:'security', 'coming-soon':'comingSoon', contact:'contact', status:'status', '404':'default'};
+  security:'security', 'coming-soon':'comingSoon', contact:'contact', status:'status', '404':'default',
+  odrzavanje:'maintenance',azuriranje:'deploy',incident:'outage',sigurnost:'security',uskoro:'comingSoon',kontakt:'contact'};
 test('every existing 200-rewrite route has the intended context and locale', () => {
   const redirectText = readFileSync(new URL('../_redirects', import.meta.url), 'utf8');
   for (const line of redirectText.split('\n')) {
@@ -63,4 +64,15 @@ test('latest language transition wins, and history traversal cancels pending nav
   assert.deepEqual(pushes,[]);assert.equal(renders.at(-1),'/hr/status');
   api.handleNav(event,'/en/status');flush();
   assert.deepEqual(pushes,['/en/status']);assert.equal(fades.size,0);
+});
+
+test('both hosting manifests match and every rendered navigation URL is explicitly served',()=>{
+ const root=readFileSync(new URL('../_redirects',import.meta.url),'utf8');
+ assert.equal(root,readFileSync(new URL('../public/_redirects',import.meta.url),'utf8'));
+ const paths=new Set(root.split('\n').map(l=>l.trim().split(/\s+/)).filter(x=>x[1]==='/index.html'&&x[2]==='200').map(x=>x[0]));
+ for(const context of Object.keys(contexts)){
+  const r=resolve('/hr/'+context);
+  assert.ok(paths.has(r.ctx.routes.hr),r.ctx.routes.hr);
+  assert.ok(paths.has(r.ctx.routes.en),r.ctx.routes.en);
+ }
 });
