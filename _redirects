@@ -1,29 +1,12 @@
-# Root redirect
+# Root: the maintenance surface opens on its default locale route.
 /                     /hr/odrzavanje 302
 
-# Locale-prefixed routes
-/hr                   /index.html    200
-/en                   /index.html    200
-/hr/maintenance       /index.html    200
-/en/maintenance       /index.html    200
-/hr/deploy            /index.html    200
-/en/deploy            /index.html    200
-/hr/outage            /index.html    200
-/en/outage            /index.html    200
-/hr/security          /index.html    200
-/en/security          /index.html    200
-/hr/coming-soon       /index.html    200
-/en/coming-soon       /index.html    200
-/hr/contact           /index.html    200
-/en/contact           /index.html    200
-/hr/status            /index.html    200
-/en/status            /index.html    200
-# Bare fallbacks (resilience — maximum compatibility during routing failure)
-/maintenance          /index.html    200
-/deploy               /index.html    200
-/outage               /index.html    200
-/security             /index.html    200
-/coming-soon          /index.html    200
-/contact              /index.html    200
-/status               /index.html    200
-/404                  /index.html    200
+# No locale route is declared here, and none should be added in this shape.
+#
+# The shell is served for every path and main.js resolves the page from location.pathname, so
+# /hr/incident, /hr/sigurnost, /en/status and the rest already answer 200 without a rule. A rule that
+# rewrites a route to /index.html removes that behaviour: the host canonicalises /index.html onto /,
+# so the route answers 308 -> / and the visitor lands on the root redirect instead of the page they
+# asked for. Measured on the production artifact on 2026-12-06, all eleven rules written that way
+# returned 308, and only the routes nobody declared rendered.
+# test/route-declaration.test.mjs keeps this invariant, and names the measurement it came from.
