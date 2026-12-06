@@ -11,7 +11,8 @@ const resolve = runInNewContext(source + '\n;detectContext;', {
 });
 const actual = path => {const r = resolve(path); return [r.locale, r.key];};
 const contexts = {maintenance:'maintenance', deploy:'deploy', outage:'outage',
-  security:'security', 'coming-soon':'comingSoon', contact:'contact', status:'status', '404':'default'};
+  security:'security', 'coming-soon':'comingSoon', contact:'contact', status:'status', '404':'default',
+  odrzavanje:'maintenance',azuriranje:'deploy',incident:'outage',sigurnost:'security',uskoro:'comingSoon',kontakt:'contact'};
 test('every existing 200-rewrite route has the intended context and locale', () => {
   const redirectText = readFileSync(new URL('../_redirects', import.meta.url), 'utf8');
   for (const line of redirectText.split('\n')) {
@@ -40,4 +41,38 @@ test('root, locale roots and trailing slash remain usable', () => {
   for (const path of ['/','/hr','/hr/']) assert.deepEqual(actual(path), ['hr','maintenance']);
   assert.deepEqual(actual('/en/'), ['en','maintenance']);
   assert.deepEqual(actual('/en/outage/'), ['en','outage']);
+});
+
+test('latest language transition wins, and history traversal cancels pending navigation',()=>{
+  let next=0;const tasks=new Map(), listeners={}, pushes=[], renders=[];
+  const fades=new Set();
+  const element={classList:{add:x=>fades.add(x),remove:x=>fades.delete(x)}};
+  const window={location:{pathname:'/hr/odrzavanje'},addEventListener:(name,fn)=>{listeners[name]=fn}};
+  const history={pushState:(_state,_title,url)=>{pushes.push(url);window.location.pathname=url}};
+  const api=runInNewContext(source+"\n;render=()=>record(window.location.pathname);({handleNav});",{
+    window,history,record:path=>renders.push(path),
+    document:{readyState:'loading',addEventListener(){},getElementById:()=>element,querySelector:()=>element},
+    setTimeout(fn,ms){if(ms>=1000||fn.name==='safeRender')return 0;tasks.set(++next,fn);return next},
+    clearTimeout(id){tasks.delete(id)}
+  });
+  const flush=()=>{while(tasks.size){const [id,fn]=tasks.entries().next().value;tasks.delete(id);fn()}};
+  const event={preventDefault(){}};
+  api.handleNav(event,'/en/maintenance');api.handleNav(event,'/hr/odrzavanje');flush();
+  assert.deepEqual(pushes,[]);assert.deepEqual(renders,['/hr/odrzavanje']);
+  api.handleNav(event,'/en/maintenance');
+  window.location.pathname='/hr/status';listeners.popstate();flush();
+  assert.deepEqual(pushes,[]);assert.equal(renders.at(-1),'/hr/status');
+  api.handleNav(event,'/en/status');flush();
+  assert.deepEqual(pushes,['/en/status']);assert.equal(fades.size,0);
+});
+
+test('both hosting manifests match and every rendered navigation URL is explicitly served',()=>{
+ const root=readFileSync(new URL('../_redirects',import.meta.url),'utf8');
+ assert.equal(root,readFileSync(new URL('../public/_redirects',import.meta.url),'utf8'));
+ const paths=new Set(root.split('\n').map(l=>l.trim().split(/\s+/)).filter(x=>x[1]==='/index.html'&&x[2]==='200').map(x=>x[0]));
+ for(const context of Object.keys(contexts)){
+  const r=resolve('/hr/'+context);
+  assert.ok(paths.has(r.ctx.routes.hr),r.ctx.routes.hr);
+  assert.ok(paths.has(r.ctx.routes.en),r.ctx.routes.en);
+ }
 });
