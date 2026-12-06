@@ -4,26 +4,33 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const source = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
-const api = runInNewContext(source + '\n;({detectContext, CONTEXT_ALIASES});', {
+const api = runInNewContext(source + '\n;({detectContext, CONTEXTS, CONTEXT_ALIASES});', {
   window: {location: {pathname: '/'}, addEventListener() {}},
   document: {readyState: 'loading', addEventListener() {}},
   setTimeout() {}
 });
 const resolve = api.detectContext;
 const actual = path => {const r = resolve(path); return [r.locale, r.key];};
-// The alias table comes from main.js rather than a second literal here: a local copy has to be
-// extended by hand for every new slug, and a route left out of it silently reads as a wrong
-// expectation instead of an undeclared route.
-const contexts = api.CONTEXT_ALIASES;
-test('every existing 200-rewrite route has the intended context and locale', () => {
-  const redirectText = readFileSync(new URL('../_redirects', import.meta.url), 'utf8');
-  for (const line of redirectText.split('\n')) {
-    const [route, target, code] = line.trim().split(/\s+/);
-    if (code !== '200' || target !== '/index.html') continue;
-    const parts = route.split('/').filter(Boolean);
-    const locale = parts[0] === 'en' ? 'en' : 'hr';
-    const name = ['hr','en'].includes(parts[0]) ? parts[1] : parts[0];
-    assert.deepEqual(actual(route), [locale, name === undefined ? 'maintenance' : contexts[name]], route);
+test('the alias table can only name a declared context and can never shadow one', () => {
+  // Walking CONTEXT_ALIASES and comparing it to itself would pass whatever it contained. These three
+  // checks fail: an alias naming a context the renderer does not have, an alias stealing the route of
+  // another context, and a locale root that resolves nowhere.
+  const {CONTEXTS, CONTEXT_ALIASES: aliases} = api;
+  for (const [slug, key] of Object.entries(aliases)) {
+    assert.ok(CONTEXTS[key], `alias "${slug}" claims the context "${key}", which the renderer does not declare`);
+    for (const [otherKey, other] of Object.entries(CONTEXTS)) {
+      if (otherKey === key) continue;
+      for (const [locale, path] of Object.entries(other.routes)) {
+        if (path === `/${locale}/${slug}`) {
+          assert.fail(`alias "${slug}" shadows the real route ${path} of context ${otherKey}`);
+        }
+      }
+    }
+    for (const locale of ['hr', 'en']) {
+      const found = resolve(`/${locale}/${slug}`);
+      assert.equal(found.locale, locale, `/${locale}/${slug} resolved in the wrong locale`);
+      assert.equal(found.key, key, `/${locale}/${slug} resolved the wrong context`);
+    }
   }
 });
 test('translated navigation links retain the selected context across locale changes', () => {
