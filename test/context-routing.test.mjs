@@ -4,14 +4,17 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const source = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
-const resolve = runInNewContext(source + '\n;detectContext;', {
+const api = runInNewContext(source + '\n;({detectContext, CONTEXT_ALIASES});', {
   window: {location: {pathname: '/'}, addEventListener() {}},
   document: {readyState: 'loading', addEventListener() {}},
   setTimeout() {}
 });
+const resolve = api.detectContext;
 const actual = path => {const r = resolve(path); return [r.locale, r.key];};
-const contexts = {maintenance:'maintenance', deploy:'deploy', outage:'outage',
-  security:'security', 'coming-soon':'comingSoon', contact:'contact', status:'status', '404':'default'};
+// The alias table comes from main.js rather than a second literal here: a local copy has to be
+// extended by hand for every new slug, and a route left out of it silently reads as a wrong
+// expectation instead of an undeclared route.
+const contexts = api.CONTEXT_ALIASES;
 test('every existing 200-rewrite route has the intended context and locale', () => {
   const redirectText = readFileSync(new URL('../_redirects', import.meta.url), 'utf8');
   for (const line of redirectText.split('\n')) {

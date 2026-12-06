@@ -18,6 +18,15 @@
 /en/contact           /index.html    200
 /hr/status            /index.html    200
 /en/status            /index.html    200
+# Canonical Croatian routes: these are the paths main.js renders into the language links
+/hr/odrzavanje        /index.html    200
+/hr/uskoro            /index.html    200
+/hr/incident          /index.html    200
+/hr/sigurnost         /index.html    200
+/hr/azuriranje        /index.html    200
+/hr/kontakt           /index.html    200
+/hr/404               /index.html    200
+/en/404               /index.html    200
 # Bare fallbacks (resilience — maximum compatibility during routing failure)
 /maintenance          /index.html    200
 /deploy               /index.html    200
