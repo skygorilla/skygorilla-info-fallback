@@ -1,6 +1,6 @@
 // Portable structural gate, not behavioral, deployment or authorization evidence.
-import {readFileSync,realpathSync,statSync} from 'node:fs';
-import {resolve,relative,isAbsolute,dirname} from 'node:path';
+import {readFileSync,realpathSync,statSync,lstatSync} from 'node:fs';
+import {resolve,relative,isAbsolute,dirname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const policy=JSON.parse(readFileSync(new URL('../policy/engineering-specification.v1.json',import.meta.url),'utf8'));
 const deny=why=>{throw Error('SPECIFICATION_REFUSED '+why)};
@@ -8,17 +8,20 @@ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const fields=(x,names)=>object(x)&&Object.keys(x).sort().join('|')===[...names].sort().join('|');
 const name=x=>typeof x==='string'&&/^[a-z][a-z0-9-]{1,63}$/.test(x);
-export function verifySpecification(root,expectedRepository){
+export function verifySpecification(root,expectedRepository,{manifestPath=policy.manifest,parseManifest=JSON.parse}={}){
+ if(![policy.manifest,'specifications/manifest.yaml'].includes(manifestPath)||typeof parseManifest!=='function')deny('unsupported-manifest-format');
  root=realpathSync(root);
  if(typeof expectedRepository!=='string'||!/^skygorilla\/[A-Za-z0-9_.-]+$/.test(expectedRepository))deny('repository-required');
  function file(path){
   if(typeof path!=='string'||!path||isAbsolute(path)||path.includes('\\')||path.split('/').some(s=>!s||s==='.'||s==='..'))deny('unsafe-path');
   let resolved;
-  try{resolved=realpathSync(resolve(root,path));if(relative(root,resolved)!==path||!statSync(resolved).isFile())deny('non-regular-or-aliased-path '+path);if(statSync(resolved).size===0)deny('empty-file '+path)}catch(e){if(String(e.message).startsWith('SPECIFICATION_REFUSED '))throw e;deny('missing-file '+path)}
+  try{resolved=realpathSync(resolve(root,path));if(relative(root,resolved).split(sep).join('/')!==path||!statSync(resolved).isFile())deny('non-regular-or-aliased-path '+path);if(statSync(resolved).size===0)deny('empty-file '+path)}catch(e){if(String(e.message).startsWith('SPECIFICATION_REFUSED '))throw e;deny('missing-file '+path)}
   return resolved;
  }
  function refs(paths,required=true){if(!Array.isArray(paths)||(required&&!paths.length)||new Set(paths).size!==paths.length)deny('invalid-evidence-list');paths.forEach(file)}
- let m;try{m=JSON.parse(readFileSync(file(policy.manifest),'utf8'))}catch(e){if(String(e.message).startsWith('SPECIFICATION_REFUSED '))throw e;deny('manifest-json-invalid')}
+ const other=manifestPath===policy.manifest?'specifications/manifest.yaml':policy.manifest;
+ try{lstatSync(resolve(root,other));deny('ambiguous-manifest-authority')}catch(e){if(e.code!=='ENOENT')throw e}
+ let m;try{m=parseManifest(readFileSync(file(manifestPath),'utf8'))}catch(e){if(String(e.message).startsWith('SPECIFICATION_REFUSED '))throw e;deny('manifest-invalid')}
  file(policy.agentEntry);
  if(!fields(m,policy.requiredManifestFields)||m.version!==policy.version||m.repository!==expectedRepository||!policy.allowedProfiles.includes(m.profile))deny('manifest-identity-or-shape');
  if(!Array.isArray(m.sources)||!m.sources.length)deny('missing-authoritative-sources');
