@@ -106,26 +106,37 @@ function detectContext(pathStr = window.location.pathname) {
   return { locale, key, ctx: CONTEXTS[key] };
 }
 
+// A single transition owns the fade and route update. A later navigation or
+// browser history traversal invalidates both callbacks of an older transition.
+let transitionTimer, fadeTimer, transitionGeneration = 0;
+function transitionTo(url = null) {
+  const generation = ++transitionGeneration;
+  clearTimeout(transitionTimer);
+  clearTimeout(fadeTimer);
+  const elements = () => [
+    document.getElementById('text-container'),
+    document.querySelector('.wl-lang')
+  ].filter(Boolean);
+  for (const element of elements()) element.classList.add('fading');
+  transitionTimer = setTimeout(() => {
+    if (generation !== transitionGeneration) return;
+    try {
+      if (url !== null && window.location.pathname !== url) history.pushState(null, '', url);
+      render();
+    } finally {
+      fadeTimer = setTimeout(() => {
+        if (generation !== transitionGeneration) return;
+        for (const element of elements()) element.classList.remove('fading');
+      }, 50);
+    }
+  }, 300);
+}
+
 function handleNav(e, url) {
+  if (typeof url !== 'string' || !Object.values(CONTEXTS).some(ctx =>
+      ctx.routes.hr === url || ctx.routes.en === url)) return;
   e.preventDefault();
-  
-  const textContainer = document.getElementById('text-container');
-  const navContainer = document.querySelector('.wl-lang');
-  
-  // Trigger CSS fade out
-  if (textContainer) textContainer.classList.add('fading');
-  if (navContainer) navContainer.classList.add('fading');
-  
-  setTimeout(() => {
-    history.pushState(null, '', url);
-    render();
-    
-    // Trigger CSS fade in
-    setTimeout(() => {
-      if (textContainer) textContainer.classList.remove('fading');
-      if (navContainer) navContainer.classList.remove('fading');
-    }, 50);
-  }, 300); // Matches CSS transition duration
+  transitionTo(url);
 }
 
 function render() {
@@ -190,22 +201,8 @@ function render() {
   }
 }
 
-// Handle native browser back/forward buttons
-window.addEventListener('popstate', () => {
-  const textContainer = document.getElementById('text-container');
-  const navContainer = document.querySelector('.wl-lang');
-  
-  if (textContainer) textContainer.classList.add('fading');
-  if (navContainer) navContainer.classList.add('fading');
-  
-  setTimeout(() => {
-    render();
-    setTimeout(() => {
-      if (textContainer) textContainer.classList.remove('fading');
-      if (navContainer) navContainer.classList.remove('fading');
-    }, 50);
-  }, 300);
-});
+// History traversal wins over any pending click animation.
+window.addEventListener('popstate', () => transitionTo());
 
 // Bind once, including when the static fallback layout is already in the HTML.
 let initialized = false;

@@ -51,3 +51,25 @@ test('root, locale roots and trailing slash remain usable', () => {
   assert.deepEqual(actual('/en/'), ['en','maintenance']);
   assert.deepEqual(actual('/en/outage/'), ['en','outage']);
 });
+test('latest language transition wins, and history traversal cancels pending navigation',()=>{
+  let next=0;const tasks=new Map(), listeners={}, pushes=[], renders=[];
+  const fades=new Set();
+  const element={classList:{add:x=>fades.add(x),remove:x=>fades.delete(x)}};
+  const window={location:{pathname:'/hr/odrzavanje'},addEventListener:(name,fn)=>{listeners[name]=fn}};
+  const history={pushState:(_state,_title,url)=>{pushes.push(url);window.location.pathname=url}};
+  const api=runInNewContext(source+"\n;render=()=>record(window.location.pathname);({handleNav});",{
+    window,history,record:path=>renders.push(path),
+    document:{readyState:'loading',addEventListener(){},getElementById:()=>element,querySelector:()=>element},
+    setTimeout(fn,ms){if(ms>=1000||fn.name==='safeRender')return 0;tasks.set(++next,fn);return next},
+    clearTimeout(id){tasks.delete(id)}
+  });
+  const flush=()=>{while(tasks.size){const [id,fn]=tasks.entries().next().value;tasks.delete(id);fn()}};
+  const event={preventDefault(){}};
+  api.handleNav(event,'/en/maintenance');api.handleNav(event,'/hr/odrzavanje');flush();
+  assert.deepEqual(pushes,[]);assert.deepEqual(renders,['/hr/odrzavanje']);
+  api.handleNav(event,'/en/maintenance');
+  window.location.pathname='/hr/status';listeners.popstate();flush();
+  assert.deepEqual(pushes,[]);assert.equal(renders.at(-1),'/hr/status');
+  api.handleNav(event,'/en/status');flush();
+  assert.deepEqual(pushes,['/en/status']);assert.equal(fades.size,0);
+});
