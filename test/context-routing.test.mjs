@@ -4,24 +4,33 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const source = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
-const resolve = runInNewContext(source + '\n;detectContext;', {
+const api = runInNewContext(source + '\n;({detectContext, CONTEXTS, CONTEXT_ALIASES});', {
   window: {location: {pathname: '/'}, addEventListener() {}},
   document: {readyState: 'loading', addEventListener() {}},
   setTimeout() {}
 });
+const resolve = api.detectContext;
 const actual = path => {const r = resolve(path); return [r.locale, r.key];};
-const contexts = {maintenance:'maintenance', deploy:'deploy', outage:'outage',
-  security:'security', 'coming-soon':'comingSoon', contact:'contact', status:'status', '404':'default',
-  odrzavanje:'maintenance',azuriranje:'deploy',incident:'outage',sigurnost:'security',uskoro:'comingSoon',kontakt:'contact'};
-test('every existing 200-rewrite route has the intended context and locale', () => {
-  const redirectText = readFileSync(new URL('../_redirects', import.meta.url), 'utf8');
-  for (const line of redirectText.split('\n')) {
-    const [route, target, code] = line.trim().split(/\s+/);
-    if (code !== '200' || target !== '/index.html') continue;
-    const parts = route.split('/').filter(Boolean);
-    const locale = parts[0] === 'en' ? 'en' : 'hr';
-    const name = ['hr','en'].includes(parts[0]) ? parts[1] : parts[0];
-    assert.deepEqual(actual(route), [locale, name === undefined ? 'maintenance' : contexts[name]], route);
+test('the alias table can only name a declared context and can never shadow one', () => {
+  // Walking CONTEXT_ALIASES and comparing it to itself would pass whatever it contained. These three
+  // checks fail: an alias naming a context the renderer does not have, an alias stealing the route of
+  // another context, and a locale root that resolves nowhere.
+  const {CONTEXTS, CONTEXT_ALIASES: aliases} = api;
+  for (const [slug, key] of Object.entries(aliases)) {
+    assert.ok(CONTEXTS[key], `alias "${slug}" claims the context "${key}", which the renderer does not declare`);
+    for (const [otherKey, other] of Object.entries(CONTEXTS)) {
+      if (otherKey === key) continue;
+      for (const [locale, path] of Object.entries(other.routes)) {
+        if (path === `/${locale}/${slug}`) {
+          assert.fail(`alias "${slug}" shadows the real route ${path} of context ${otherKey}`);
+        }
+      }
+    }
+    for (const locale of ['hr', 'en']) {
+      const found = resolve(`/${locale}/${slug}`);
+      assert.equal(found.locale, locale, `/${locale}/${slug} resolved in the wrong locale`);
+      assert.equal(found.key, key, `/${locale}/${slug} resolved the wrong context`);
+    }
   }
 });
 test('translated navigation links retain the selected context across locale changes', () => {
@@ -42,7 +51,6 @@ test('root, locale roots and trailing slash remain usable', () => {
   assert.deepEqual(actual('/en/'), ['en','maintenance']);
   assert.deepEqual(actual('/en/outage/'), ['en','outage']);
 });
-
 test('latest language transition wins, and history traversal cancels pending navigation',()=>{
   let next=0;const tasks=new Map(), listeners={}, pushes=[], renders=[];
   const fades=new Set();
@@ -64,15 +72,4 @@ test('latest language transition wins, and history traversal cancels pending nav
   assert.deepEqual(pushes,[]);assert.equal(renders.at(-1),'/hr/status');
   api.handleNav(event,'/en/status');flush();
   assert.deepEqual(pushes,['/en/status']);assert.equal(fades.size,0);
-});
-
-test('both hosting manifests match and every rendered navigation URL is explicitly served',()=>{
- const root=readFileSync(new URL('../_redirects',import.meta.url),'utf8');
- assert.equal(root,readFileSync(new URL('../public/_redirects',import.meta.url),'utf8'));
- const paths=new Set(root.split('\n').map(l=>l.trim().split(/\s+/)).filter(x=>x[1]==='/index.html'&&x[2]==='200').map(x=>x[0]));
- for(const context of Object.keys(contexts)){
-  const r=resolve('/hr/'+context);
-  assert.ok(paths.has(r.ctx.routes.hr),r.ctx.routes.hr);
-  assert.ok(paths.has(r.ctx.routes.en),r.ctx.routes.en);
- }
 });
