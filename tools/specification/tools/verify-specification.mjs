@@ -9,7 +9,7 @@ const text=x=>typeof x==='string'&&x.trim().length>0;
 const fields=(x,names)=>object(x)&&Object.keys(x).sort().join('|')===[...names].sort().join('|');
 const name=x=>typeof x==='string'&&/^[a-z][a-z0-9-]{1,63}$/.test(x);
 export function verifySpecification(root,expectedRepository,{manifestPath=policy.manifest,parseManifest=JSON.parse}={}){
- if(![policy.manifest,'specifications/manifest.yaml'].includes(manifestPath)||typeof parseManifest!=='function')deny('unsupported-manifest-format');
+ if(!['specifications/manifest.json','specifications/manifest.yaml'].includes(manifestPath)||typeof parseManifest!=='function')deny('unsupported-manifest-format');
  root=realpathSync(root);
  if(typeof expectedRepository!=='string'||!/^skygorilla\/[A-Za-z0-9_.-]+$/.test(expectedRepository))deny('repository-required');
  function file(path){
@@ -19,8 +19,10 @@ export function verifySpecification(root,expectedRepository,{manifestPath=policy
   return resolved;
  }
  function refs(paths,required=true){if(!Array.isArray(paths)||(required&&!paths.length)||new Set(paths).size!==paths.length)deny('invalid-evidence-list');paths.forEach(file)}
- const other=manifestPath===policy.manifest?'specifications/manifest.yaml':policy.manifest;
- try{lstatSync(resolve(root,other));deny('ambiguous-manifest-authority')}catch(e){if(e.code!=='ENOENT')throw e}
+ const other=manifestPath==='specifications/manifest.yaml'?'specifications/manifest.json':'specifications/manifest.yaml';
+ const exists=path=>{try{lstatSync(resolve(root,path));return true}catch(e){if(e.code!=='ENOENT')throw e;return false}};
+ const requestedExists=exists(manifestPath);
+ if(exists(other))deny(requestedExists?'ambiguous-manifest-authority':'manifest-format-not-for-this-repository');
  let m;try{m=parseManifest(readFileSync(file(manifestPath),'utf8'))}catch(e){if(String(e.message).startsWith('SPECIFICATION_REFUSED '))throw e;deny('manifest-invalid')}
  file(policy.agentEntry);
  if(!fields(m,policy.requiredManifestFields)||m.version!==policy.version||m.repository!==expectedRepository||!policy.allowedProfiles.includes(m.profile))deny('manifest-identity-or-shape');
