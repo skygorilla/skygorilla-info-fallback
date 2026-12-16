@@ -73,3 +73,26 @@ test('latest language transition wins, and history traversal cancels pending nav
   api.handleNav(event,'/en/status');flush();
   assert.deepEqual(pushes,['/en/status']);assert.equal(fades.size,0);
 });
+
+test('a repeated root separator cannot claim maintenance', () => {
+  for (const path of ['//', '///', '/hr//', '/en//']) {
+    assert.equal(resolve(path).key, 'default', path);
+  }
+});
+
+test('the shared shell cannot claim a specific event before the route is known', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [key, ctx] of Object.entries(api.CONTEXTS)) {
+    if (key === 'default' || key === 'status') continue;
+    for (const {headline, message} of Object.values(ctx.i18n)) {
+      assert.ok(!html.includes(headline) && !html.includes(message), key);
+    }
+    assert.ok(!html.includes('/assets/' + ctx.video + '.webm'), key);
+    for (const path of Object.values(ctx.routes)) assert.ok(!html.includes('href="' + path + '"'), path);
+  }
+  assert.match(html, /src="\/assets\/default\.webm"/);
+  for (const locale of ['hr', 'en']) {
+    assert.ok(html.includes('href="#status-' + locale + '"'));
+    assert.ok(html.includes('id="status-' + locale + '" lang="' + locale + '"'));
+  }
+});

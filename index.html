@@ -23,30 +23,27 @@
   </head>
 
   <body>
-    <noscript>
-      <div style="padding: 20px; text-align: center; font-family: sans-serif; color: white; background: #0a0f1e;">
-        JavaScript je onemogućen. Ova stranica zahtijeva JavaScript za prikaz kontekstualnog sadržaja. /
-        JavaScript is disabled. This page requires JavaScript to display contextual content.
-      </div>
-    </noscript>
-
     <div id="app-root">
-      <!-- PRE-RENDERED: maintenance context — JS will take over and replace this if it loads -->
+      <!-- One shell serves every route. Only the renderer knows the requested context. -->
       <div class="wl-layout">
         <img src="/assets/logo.png" alt="SkyGorilla" class="wl-logo" />
         <nav class="wl-lang">
-          <a href="/hr/odrzavanje" id="lang-btn-hr" class="active" aria-label="Switch to Croatian">HR</a>
+          <a href="#status-hr" id="lang-btn-hr" aria-label="Hrvatski">HR</a>
           <span class="wl-lang-sep">|</span>
-          <a href="/en/maintenance" id="lang-btn-en" aria-label="Switch to English">EN</a>
+          <a href="#status-en" id="lang-btn-en" aria-label="English">EN</a>
         </nav>
         <div class="wl-video-container">
           <video class="wl-video" id="wl-video" autoplay loop muted playsinline>
-            <source src="/assets/maintenance.webm" type="video/webm">
+            <source src="/assets/default.webm" type="video/webm">
           </video>
         </div>
         <div id="text-container" class="wl-text-container">
-          <h1 class="wl-headline" id="wl-headline">Vraćamo se uskoro.</h1>
-          <p class="wl-message" id="wl-message">Sustav se osvježava. Hvala na strpljenju.</p>
+          <h1 class="wl-headline" id="wl-headline">Status</h1>
+          <p class="wl-message" id="wl-message">
+            <span id="status-hr" lang="hr" tabindex="-1">Za prikaz pojedinosti potreban je JavaScript. Ako se stranica ne prikaže, učitajte je ponovno.</span>
+            <br /><br />
+            <span id="status-en" lang="en" tabindex="-1">This page needs JavaScript to show details. If the page does not load, try refreshing it.</span>
+          </p>
         </div>
       </div>
     </div>
