@@ -97,7 +97,7 @@ function detectContext(pathStr = window.location.pathname) {
   if (typeof pathStr !== 'string') return { locale, key: 'default', ctx: CONTEXTS.default };
   if (!pathStr.startsWith('/')) pathStr = '/' + pathStr;
   // Strip a single trailing slash only; malformed nested paths remain unknown.
-  if (pathStr.endsWith('/') && pathStr.length > 1) pathStr = pathStr.slice(0, -1);
+  if (pathStr.endsWith('/') && !pathStr.endsWith('//') && pathStr.length > 1) pathStr = pathStr.slice(0, -1);
   const parts = pathStr === '/' ? [] : pathStr.slice(1).split('/');
   if (LOCALES.includes(parts[0])) locale = parts.shift();
   const key = parts.length === 0 ? 'maintenance' :
@@ -179,6 +179,8 @@ function render() {
     const btnHr = document.getElementById('lang-btn-hr');
     const btnEn = document.getElementById('lang-btn-en');
     
+    btnHr.setAttribute('aria-label', locale === 'hr' ? 'Hrvatski' : 'Switch to Croatian');
+    btnEn.setAttribute('aria-label', locale === 'en' ? 'English' : 'Prijeđi na engleski');
     btnHr.href = hrPath;
     btnHr.className = hrActive;
     
