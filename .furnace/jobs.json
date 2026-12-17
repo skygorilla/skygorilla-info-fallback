@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "jobs": [
+  {
+   "status": "Specification and source verification / verify",
+   "id": "specification-verification-verify",
+   "on": {
+    "push": {
+     "branches": [
+      "main"
+     ]
+    },
+    "pull_request": {
+     "branches": [
+      "main"
+     ]
+    },
+    "manual": {
+     "inputs": []
+    }
+   },
+   "tools": {
+    "node": "24"
+   },
+   "timeoutMinutes": 10,
+   "steps": [
+    {
+     "name": "Validate specification structure",
+     "run": "node tools/specification/tools/verify-specification.mjs . skygorilla/skygorilla-info-fallback"
+    },
+    {
+     "name": "step 4",
+     "run": "node --test test/*.test.mjs"
+    },
+    {
+     "name": "step 5",
+     "run": "node scripts/build-public.mjs"
+    },
+    {
+     "name": "Evidence boundary",
+     "run": "echo 'Offline artifact only; no Cloudflare deploy or hosting configuration change.'"
+    }
+   ]
+  }
+ ]
+}
